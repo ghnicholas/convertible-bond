@@ -279,6 +279,74 @@ class JisiluCBClient:
             return df
         return {"rows": rows, "today": payload.get("today"), "remind": payload.get("remind")}
 
+    def adjust_counting(
+        self,
+        *,
+        min_days: int = 1,
+        include_satisfied: bool = True,
+        exclude_delisted: bool = True,
+        as_dataframe: bool = False,
+    ) -> Union[Rows, pd.DataFrame]:
+        """
+        正在下修计数期的转债。
+
+        判定：``adjust_count`` 形如 ``N/M | T`` 且 N >= min_days。
+        - include_satisfied=True 时保留 N>=M（已满足下修条件）的标的
+        - exclude_delisted=True 时排除名称含「退」的退市券
+        """
+        payload = self.adjust()
+        rows = payload["rows"] if isinstance(payload, dict) else payload
+        result: Rows = []
+        for row in rows:
+            status = str(row.get("adjust_count") or "")
+            m = re.search(r"(\d+)\s*/\s*(\d+)\s*\|\s*(\d+)", status)
+            if not m:
+                continue
+            counted, need, window = map(int, m.groups())
+            if counted < min_days:
+                continue
+            satisfied = counted >= need
+            if satisfied and not include_satisfied:
+                continue
+            name = str(row.get("bond_nm") or "")
+            if exclude_delisted and ("退" in name or str(row.get("bond_id", "")).startswith("404")):
+                continue
+            item = dict(row)
+            item["adjust_counted"] = counted
+            item["adjust_need"] = need
+            item["adjust_window"] = window
+            item["adjust_need_left"] = max(need - counted, 0)
+            item["adjust_phase"] = "已满足下修条件" if satisfied else "下修计数中"
+            # 估算下修触发价 = 转股价 × 触发比
+            try:
+                cp = float(item.get("convert_price"))
+                ratio_raw = item.get("adjust_price_ratio")
+                ratio = float(str(ratio_raw).replace("%", "")) if ratio_raw not in (None, "") else None
+                trigger = round(cp * ratio / 100.0, 3) if ratio is not None else None
+                item["adjust_trigger_price"] = trigger
+                sprice = item.get("sprice")
+                if trigger and sprice not in (None, "", "-"):
+                    item["sprice_vs_adjust_rt"] = round((float(sprice) / trigger - 1) * 100, 2)
+            except (TypeError, ValueError, ZeroDivisionError):
+                item["adjust_trigger_price"] = None
+                item["sprice_vs_adjust_rt"] = None
+            result.append(item)
+        phase_rank = {"下修计数中": 0, "已满足下修条件": 1}
+        result.sort(
+            key=lambda x: (
+                phase_rank.get(str(x.get("adjust_phase")), 9),
+                -int(x.get("adjust_counted") or 0),
+                int(x.get("adjust_need_left") or 0),
+                str(x.get("bond_id")),
+            )
+        )
+        if as_dataframe:
+            df = self._as_df(result)
+            if isinstance(payload, dict):
+                df.attrs["today"] = payload.get("today")
+            return df
+        return result
+
     def adjust_logs(self, bond_id: str, adj_type: Optional[str] = None) -> Rows:
         """单券转股价调整/不下修记录（JSON）。"""
         params: Dict[str, Any] = {"bond_id": bond_id}

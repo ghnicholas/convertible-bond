@@ -42,6 +42,9 @@ def build_parser() -> argparse.ArgumentParser:
     redeem_c.add_argument("--min-days", type=int, default=1, help="已计天数下限，默认1")
     redeem_c.add_argument("--include-announced", action="store_true", help="包含已公告强赎")
     sub.add_parser("adjust", help="下修")
+    adjust_c = sub.add_parser("adjust-counting", help="正在下修计数期的转债")
+    adjust_c.add_argument("--min-days", type=int, default=1, help="已计天数下限，默认1")
+    adjust_c.add_argument("--counting-only", action="store_true", help="仅保留未满足条件者（排除已满足）")
     sub.add_parser("put", help="回售")
     pre = sub.add_parser("pre", help="待发")
     pre.add_argument("--history", action="store_true")
@@ -96,6 +99,14 @@ def main(argv=None) -> int:
     elif cmd == "adjust":
         data = client.adjust()
         _print(data["rows"] if isinstance(data, dict) else data, args.format)
+    elif cmd == "adjust-counting":
+        _print(
+            client.adjust_counting(
+                min_days=args.min_days,
+                include_satisfied=not args.counting_only,
+            ),
+            args.format,
+        )
     elif cmd == "put":
         _print(client.put(), args.format)
     elif cmd == "pre":

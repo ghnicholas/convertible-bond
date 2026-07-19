@@ -49,6 +49,7 @@ df = client.list(as_dataframe=True, use_chinese=True)
 redeem = client.redeem()
 counting = client.redeem_counting()  # 正在强赎计数期（N/M|T 且 N>0）
 adjust = client.adjust()          # {"rows","today","remind"}
+adj_counting = client.adjust_counting()  # 正在下修计数期
 put = client.put()
 pre = client.pre(history=False)   # history=True 拉历史待发
 
@@ -99,6 +100,7 @@ python3 -m jisilu_cb.server
 - `GET /api/cb/redeem`
 - `GET /api/cb/redeem/counting`（正在强赎计数期）
 - `GET /api/cb/adjust`
+- `GET /api/cb/adjust/counting`（正在下修计数期）
 - `GET /api/cb/put`
 - `GET /api/cb/pre?history=false`
 - `GET /api/cb/announcements?code=&title=&tp=Y`

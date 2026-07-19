@@ -43,6 +43,11 @@ def test_redeem_adjust_put(client):
     for row in counting:
         assert row["redeem_counted"] >= 1
         assert row.get("redeem_icon") not in {"R", "O"}
+    adj_counting = client.adjust_counting()
+    assert isinstance(adj_counting, list)
+    for row in adj_counting:
+        assert row["adjust_counted"] >= 1
+        assert row["adjust_phase"] in {"下修计数中", "已满足下修条件"}
 
 
 def test_pre_and_announcements(client):

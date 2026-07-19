@@ -102,6 +102,21 @@ def api_adjust(chinese: bool = False):
     return _ok(data, count=len(data))
 
 
+@app.get("/api/cb/adjust/counting")
+def api_adjust_counting(
+    min_days: int = Query(1, description="已计天数下限"),
+    include_satisfied: bool = Query(True, description="是否包含已满足下修条件(N>=M)"),
+    exclude_delisted: bool = Query(True, description="是否排除退市券"),
+):
+    """正在下修计数期：adjust_count 为 N/M|T 且 N>=min_days。"""
+    rows = get_client().adjust_counting(
+        min_days=min_days,
+        include_satisfied=include_satisfied,
+        exclude_delisted=exclude_delisted,
+    )
+    return _ok(rows, count=len(rows))
+
+
 @app.get("/api/cb/adjust/{bond_id}/logs")
 def api_adjust_logs(bond_id: str, adj_type: Optional[str] = None):
     return _ok(get_client().adjust_logs(bond_id, adj_type=adj_type))
