@@ -38,6 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("user", help="当前登录用户")
     sub.add_parser("list", help="转债列表").add_argument("--chinese", action="store_true")
     sub.add_parser("redeem", help="强赎")
+    redeem_c = sub.add_parser("redeem-counting", help="正在强赎计数期的转债")
+    redeem_c.add_argument("--min-days", type=int, default=1, help="已计天数下限，默认1")
+    redeem_c.add_argument("--include-announced", action="store_true", help="包含已公告强赎")
     sub.add_parser("adjust", help="下修")
     sub.add_parser("put", help="回售")
     pre = sub.add_parser("pre", help="待发")
@@ -82,6 +85,14 @@ def main(argv=None) -> int:
         _print(client.list(use_chinese=args.chinese), args.format)
     elif cmd == "redeem":
         _print(client.redeem(), args.format)
+    elif cmd == "redeem-counting":
+        _print(
+            client.redeem_counting(
+                min_days=args.min_days,
+                include_announced=args.include_announced,
+            ),
+            args.format,
+        )
     elif cmd == "adjust":
         data = client.adjust()
         _print(data["rows"] if isinstance(data, dict) else data, args.format)

@@ -226,6 +226,48 @@ class JisiluCBClient:
         rows = maybe_chinese(self._unwrap_list(self._get_json("/webapi/cb/redeem/")), use_chinese)
         return self._as_df(rows) if as_dataframe else rows
 
+    def redeem_counting(
+        self,
+        *,
+        min_days: int = 1,
+        include_announced: bool = False,
+        as_dataframe: bool = False,
+    ) -> Union[Rows, pd.DataFrame]:
+        """
+        正在强赎计数期的转债。
+
+        判定：redeem_status 形如 ``N/M | T`` 且 N >= min_days；
+        默认排除已公告强赎/要强赎（redeem_icon 为 R/O）。
+        """
+        rows = self.redeem()
+        result: Rows = []
+        for row in rows:
+            status = str(row.get("redeem_status") or "")
+            m = re.search(r"(\d+)\s*/\s*(\d+)\s*\|\s*(\d+)", status)
+            if not m:
+                continue
+            counted, need, window = map(int, m.groups())
+            if counted < min_days:
+                continue
+            icon = str(row.get("redeem_icon") or "")
+            if not include_announced and icon in {"R", "O"}:
+                continue
+            item = dict(row)
+            item["redeem_counted"] = counted
+            item["redeem_need"] = need
+            item["redeem_window"] = window
+            item["redeem_need_left"] = max(need - counted, 0)
+            force = item.get("force_redeem_price")
+            sprice = item.get("sprice")
+            try:
+                if force not in (None, "", "-") and sprice not in (None, "", "-"):
+                    item["sprice_vs_force_rt"] = round((float(sprice) / float(force) - 1) * 100, 2)
+            except (TypeError, ValueError, ZeroDivisionError):
+                item["sprice_vs_force_rt"] = None
+            result.append(item)
+        result.sort(key=lambda x: (-x["redeem_counted"], x["redeem_need_left"], str(x.get("bond_id"))))
+        return self._as_df(result) if as_dataframe else result
+
     def adjust(self, *, as_dataframe: bool = False, use_chinese: bool = False) -> Union[Rows, pd.DataFrame, JsonDict]:
         """下修列表（/web/data/cb/adjust）。"""
         payload = self._get_json("/webapi/cb/adjust/")

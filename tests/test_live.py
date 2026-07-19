@@ -38,6 +38,11 @@ def test_redeem_adjust_put(client):
     adj = client.adjust()
     assert isinstance(adj, dict) and len(adj["rows"]) > 50
     assert len(client.put()) > 50
+    counting = client.redeem_counting()
+    assert isinstance(counting, list)
+    for row in counting:
+        assert row["redeem_counted"] >= 1
+        assert row.get("redeem_icon") not in {"R", "O"}
 
 
 def test_pre_and_announcements(client):

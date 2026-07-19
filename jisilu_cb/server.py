@@ -84,6 +84,16 @@ def api_redeem(chinese: bool = False):
     return _ok(rows, count=len(rows))
 
 
+@app.get("/api/cb/redeem/counting")
+def api_redeem_counting(
+    min_days: int = Query(1, description="已计天数下限"),
+    include_announced: bool = Query(False, description="是否包含已公告强赎/要强赎"),
+):
+    """正在强赎计数期：status 为 N/M|T 且 N>=min_days，默认排除已公告强赎。"""
+    rows = get_client().redeem_counting(min_days=min_days, include_announced=include_announced)
+    return _ok(rows, count=len(rows))
+
+
 @app.get("/api/cb/adjust")
 def api_adjust(chinese: bool = False):
     data = get_client().adjust(use_chinese=chinese)
