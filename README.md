@@ -62,6 +62,10 @@ hist = client.index_history(as_dataframe=True)
 detail = client.detail("110092", with_hist=True)
 logs = client.adjust_logs("128013")
 
+# 价格（左轴）+ 转股溢价率（右轴）双轴图
+client.plot_price_premium("110092", output="charts/110092.png")
+series = client.price_premium_series("110092", start="2024-01-01")
+
 # 概念
 names = client.search_concepts("光伏")
 bonds = client.concept_bonds("光伏")
@@ -76,6 +80,8 @@ export JISILU_PASSWORD=...
 python3 -m jisilu_cb.cli list --format csv > cb_list.csv
 python3 -m jisilu_cb.cli redeem
 python3 -m jisilu_cb.cli detail 110092 --hist
+python3 -m jisilu_cb.cli chart 110092 -o charts/110092.png
+python3 -m jisilu_cb.cli chart 110092 --start 2024-01-01 --convert-value
 python3 -m jisilu_cb.cli export -o data_export
 ```
 
@@ -99,6 +105,8 @@ python3 -m jisilu_cb.server
 - `GET /api/cb/detail/{bond_id}?hist=true`
 - `GET /api/cb/detail/{bond_id}/hist`
 - `GET /api/cb/detail/{bond_id}/quote`
+- `GET /api/cb/detail/{bond_id}/chart?format=png&start=&end=`（双轴图 PNG）
+- `GET /api/cb/detail/{bond_id}/chart?format=json`（制图用序列）
 - `GET /api/cb/delisted`
 - `GET /api/cb/holders?date=2026-06-30`
 - `GET /api/cb/concepts/search?q=光伏`

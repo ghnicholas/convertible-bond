@@ -389,6 +389,64 @@ class JisiluCBClient:
         rows = self._unwrap_list(payload, key="rows")
         return self._as_df(rows) if as_dataframe else rows
 
+    def _bond_name(self, bond_id: str) -> str:
+        for item in self.bonds():
+            if str(item.get("bond_id")) == str(bond_id):
+                return str(item.get("bond_nm") or "")
+        return ""
+
+    def price_premium_series(
+        self,
+        bond_id: str,
+        *,
+        start: Optional[str] = None,
+        end: Optional[str] = None,
+    ) -> JsonDict:
+        """历史价格 + 转股溢价率序列（供前端自绘）。"""
+        from .chart import series_for_chart
+
+        rows = self.detail_hist(bond_id)
+        data = series_for_chart(rows, start=start, end=end)
+        data["bond_id"] = bond_id
+        data["bond_nm"] = self._bond_name(bond_id)
+        return data
+
+    def plot_price_premium(
+        self,
+        bond_id: str,
+        *,
+        start: Optional[str] = None,
+        end: Optional[str] = None,
+        output: Optional[str] = None,
+        show_convert_value: bool = False,
+        return_bytes: bool = False,
+        title: Optional[str] = None,
+        dpi: int = 140,
+    ):
+        """
+        绘制双轴图：左轴转债价格，右轴转股溢价率。
+
+        - output: 保存路径（如 charts/110092.png）
+        - return_bytes=True: 返回 PNG bytes
+        - 二者皆空时返回 matplotlib Figure
+        """
+        from .chart import plot_price_premium
+
+        rows = self.detail_hist(bond_id)
+        bond_nm = self._bond_name(bond_id)
+        return plot_price_premium(
+            rows,
+            bond_id=bond_id,
+            bond_nm=bond_nm,
+            start=start,
+            end=end,
+            output=output,
+            show_convert_value=show_convert_value,
+            return_bytes=return_bytes,
+            title=title,
+            dpi=dpi,
+        )
+
     def detail_quote(self, bond_id: str) -> JsonDict:
         """五档盘口 /data/cbnew/dish/。"""
         payload = self._get_json("/data/cbnew/dish/", params={"bond_id": bond_id})

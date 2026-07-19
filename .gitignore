@@ -9,6 +9,7 @@ dist/
 build/
 .pytest_cache/
 data_export/
+charts/
 .DS_Store
 *.csv
 .idea/

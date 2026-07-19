@@ -65,3 +65,12 @@ def test_concepts(client):
     assert "光伏" in names or len(names) >= 1
     bonds = client.concept_bonds(names[0])
     assert len(bonds) >= 1
+
+
+def test_price_premium_chart(client, tmp_path):
+    series = client.price_premium_series("110092")
+    assert series["count"] > 10
+    assert len(series["dates"]) == len(series["price"]) == len(series["premium_rt"])
+    out = tmp_path / "110092.png"
+    path = client.plot_price_premium("110092", output=str(out), start="2024-01-01")
+    assert path.exists() and path.stat().st_size > 1000

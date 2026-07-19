@@ -7,7 +7,7 @@ from functools import lru_cache
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import ConfigDict
 from pydantic_settings import BaseSettings
 
@@ -200,6 +200,39 @@ def api_detail_hist(bond_id: str):
 @app.get("/api/cb/detail/{bond_id}/quote")
 def api_detail_quote(bond_id: str):
     return _ok(get_client().detail_quote(bond_id))
+
+
+@app.get("/api/cb/detail/{bond_id}/chart")
+def api_detail_chart(
+    bond_id: str,
+    start: Optional[str] = Query(None, description="起始日期 YYYY-MM-DD"),
+    end: Optional[str] = Query(None, description="结束日期 YYYY-MM-DD"),
+    convert_value: bool = Query(False, description="是否叠加转股价值"),
+    fmt: str = Query("png", alias="format", description="png 返回图片；json 返回序列数据"),
+):
+    """
+    双轴图：左轴转债价格，右轴转股溢价率。
+    - format=png: image/png
+    - format=json: 日期/价格/溢价率序列
+    """
+    client = get_client()
+    try:
+        if fmt.lower() == "json":
+            return _ok(client.price_premium_series(bond_id, start=start, end=end))
+        png = client.plot_price_premium(
+            bond_id,
+            start=start,
+            end=end,
+            show_convert_value=convert_value,
+            return_bytes=True,
+        )
+        return Response(
+            content=png,
+            media_type="image/png",
+            headers={"Content-Disposition": f'inline; filename="{bond_id}_price_premium.png"'},
+        )
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(500, str(exc)) from exc
 
 
 @app.get("/api/cb/snapshot")

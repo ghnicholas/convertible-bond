@@ -52,6 +52,13 @@ def build_parser() -> argparse.ArgumentParser:
     detail = sub.add_parser("detail", help="个券详情")
     detail.add_argument("bond_id")
     detail.add_argument("--hist", action="store_true")
+    chart = sub.add_parser("chart", help="价格/溢价率双轴图")
+    chart.add_argument("bond_id")
+    chart.add_argument("-o", "--output", default="", help="输出 PNG 路径，默认 charts/{bond_id}.png")
+    chart.add_argument("--start", default="", help="起始日期 YYYY-MM-DD")
+    chart.add_argument("--end", default="", help="结束日期 YYYY-MM-DD")
+    chart.add_argument("--convert-value", action="store_true", help="同时画转股价值（左轴虚线）")
+    chart.add_argument("--series", action="store_true", help="只输出 JSON 序列，不绘图")
     concept = sub.add_parser("concept", help="概念转债")
     concept.add_argument("name")
     sub.add_parser("concepts-search", help="概念搜索").add_argument("query")
@@ -93,6 +100,26 @@ def main(argv=None) -> int:
         _print(df.tail(args.limit).to_dict(orient="records"), args.format)
     elif cmd == "detail":
         _print(client.detail(args.bond_id, with_hist=args.hist), args.format)
+    elif cmd == "chart":
+        if args.series:
+            _print(
+                client.price_premium_series(
+                    args.bond_id,
+                    start=args.start or None,
+                    end=args.end or None,
+                ),
+                args.format,
+            )
+        else:
+            out = args.output or f"charts/{args.bond_id}.png"
+            path = client.plot_price_premium(
+                args.bond_id,
+                start=args.start or None,
+                end=args.end or None,
+                output=out,
+                show_convert_value=args.convert_value,
+            )
+            print(str(path))
     elif cmd == "concept":
         _print(client.concept_bonds(args.name), args.format)
     elif cmd == "concepts-search":
