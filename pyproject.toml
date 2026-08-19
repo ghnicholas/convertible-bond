@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jisilu-cb"
+version = "0.1.0"
+description = "集思录可转债数据获取 API（列表/强赎/下修/回售/待发/公告/指数/详情）"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "requests>=2.31.0",
+  "pycryptodome>=3.20.0",
+  "pandas>=2.0.0",
+  "fastapi>=0.110.0",
+  "uvicorn>=0.27.0",
+  "pydantic>=2.0.0",
+  "pydantic-settings>=2.0.0",
+  "python-dotenv>=1.0.0",
+  "lxml>=5.0.0",
+  "html5lib>=1.1",
+  "matplotlib>=3.8.0",
+]
+
+[project.scripts]
+jisilu-cb = "jisilu_cb.cli:main"
+jisilu-cb-server = "jisilu_cb.server:main"
+
+[tool.setuptools.packages.find]
+include = ["jisilu_cb*"]
