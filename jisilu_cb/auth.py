@@ -9,6 +9,9 @@ from typing import Any, Dict, Optional
 import requests
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
+from dotenv import load_dotenv
+
+load_dotenv()
 
 AES_KEY = b"397151C04723421F"
 BASE_URL = "https://www.jisilu.cn"
